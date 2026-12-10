@@ -76,7 +76,7 @@ class LightCleaner:
         two_date_formats: bool = True,
         **kwargs,
     ) -> pd.DataFrame:
-        """DataFrame cleaning main function
+        """Clean the dataframe.
 
         Parameters
         ----------

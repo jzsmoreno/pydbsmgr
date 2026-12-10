@@ -50,7 +50,7 @@ def _correct_nan() -> Callable:
 
 @pytest.fixture()
 def columns_dtypes_with_data() -> Callable:
-    """Passes a test dataframe to the class"""
+    """Pass a test dataframe to the class."""
     df = pd.DataFrame(
         {"index": ["0", "1", "2"], "fecha": ["2021-03-03", "2021-03-18", "2021-03-25"]}
     )
@@ -61,7 +61,7 @@ def columns_dtypes_with_data() -> Callable:
 
 @pytest.fixture()
 def lightest_with_data() -> Callable:
-    """Passes a test dataframe to the class"""
+    """Pass a test dataframe to the class."""
     df = pd.DataFrame(
         {
             "index": ["0", "1", "2", "3", "4"],
@@ -92,7 +92,7 @@ def lightest_with_data() -> Callable:
 @pytest.fixture()
 def columns_check_with_data() -> Callable:
     """
-    Fixture that returns an instance of the class ColumnsCheck with data for testing
+    Return an instance of the class `ColumnsCheck` with data for testing.
     """
     df = pd.DataFrame(
         {

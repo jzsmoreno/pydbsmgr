@@ -17,7 +17,7 @@ logger.add(LOG_FILE, rotation="100 KB")
 
 
 class FrameCheck:
-    """Class for checking and transforming a `DataFrame`/dataframes"""
+    """Class for checking and transforming a `DataFrame`/dataframes."""
 
     def __init__(
         self, _df: Union[DataFrame, List[DataFrame]], df_names: Union[str, List[str]] = None
@@ -36,7 +36,7 @@ class FrameCheck:
             raise TypeError("Input should be either a single dataframe or a list of dataframes")
 
     def fix(self, cols_upper_case: bool = False, drop_empty_cols: bool = True) -> None:
-        """Performs the clean of the data and validation
+        """Clean and validate the data.
 
         Parameters
         ----------
@@ -144,7 +144,7 @@ class FrameCheck:
 
     @abstractmethod
     def _ops_dtypes(self, df: DataFrame, count: int) -> DataFrame:
-        """Processing of data types"""
+        """Process the data types."""
         df = check_dtypes(df, df.dtypes)
         logger.info(f"{count+1}) The data type has been verified.")
         df = df.replace(r"(nan|Nan)", np.nan, regex=True)
@@ -154,7 +154,7 @@ class FrameCheck:
         return df
 
     def _create_yaml_tree(self) -> None:
-        """Function that creates a `yaml` configuration file for database data type validation."""
+        """Create a `yaml` configuration file for database data type validation."""
         data = {
             col_name: {"type": [data_type], "sql_name": [col_name.replace(" ", "_")]}
             for col_name, data_type in zip(

@@ -1,5 +1,5 @@
 """
-pydbsmgr: Initialize the Package
+pydbsmgr: Initialize the Package.
 =====================================
 
 This is the entry point of pydbsmgr, your comprehensive database management companion. It initializes all necessary modules and provides a central hub for accessing various tools and functions.

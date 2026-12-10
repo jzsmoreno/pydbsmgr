@@ -75,7 +75,7 @@ def clean(
     title_mode: bool = False,
 ) -> str:
     """
-    Receive a string and clean it of special characters
+    Receive a string and clean it of special characters.
 
     Parameters
     ----------
@@ -116,7 +116,7 @@ def clean_transform_helper(
     col: str, mode: bool = True, remove_numeric: bool = True, remove_spaces: bool = True
 ) -> str:
     """
-    Transforms a column name by cleaning the column name and if needed makes it capital.
+    Transform a column name by cleaning the column name and, if needed, making it capital.
 
     Parameters
     ----------
@@ -151,7 +151,7 @@ def clean_transform(
     remove_numeric: bool = True,
 ) -> List[str]:
     """
-    Transforms a column index by cleaning the column names and if needed makes them capital.
+    Transform a column index by cleaning the column names and, if needed, making them capital.
 
     Parameters
     ----------
@@ -175,7 +175,7 @@ def clean_transform(
 
 def remove_char(input_string: str) -> str:
     """
-    Removes special characters from a string.
+    Remove special characters from a string.
 
     Parameters
     ----------
@@ -199,7 +199,7 @@ def remove_char(input_string: str) -> str:
 
 def check_if_isemail(check_email: str) -> Tuple[str, bool]:
     """
-    Checks if a string is an email address and returns the cleaned string and a flag indicating if the string is an email.
+    Check if a string is an email address and return the cleaned string and a flag indicating if the string is an email.
 
     Parameters
     ----------
@@ -222,7 +222,7 @@ def check_if_isemail(check_email: str) -> Tuple[str, bool]:
 
 def convert_date(date_string: str) -> str:
     """
-    Converts a `str` of a date to a proper `datetime64[ns]` format.
+    Convert a `str` of a date to a proper `datetime64[ns]` format.
 
     Parameters
     ----------
@@ -245,7 +245,7 @@ def convert_date(date_string: str) -> str:
 
 
 def is_number_regex(s: str) -> bool:
-    """Returns `True` if string is a number."""
+    """Return `True` if the string is a number."""
     if re.match(r"^\d+?\.\d+?$", s) is None:
         return s.isdigit()
     return True
@@ -253,7 +253,7 @@ def is_number_regex(s: str) -> bool:
 
 def clean_and_convert_to(x: str) -> str:
     """
-    Performs cleaning and some conversions on a `str`.
+    Perform cleaning and some conversions on a `str`.
 
     Parameters
     ----------
@@ -356,7 +356,7 @@ def correct_nan(check_missing: str) -> str:
 
 def check_dtypes(dataframe: DataFrame, datatypes: Series) -> DataFrame:
     """
-    Checks and updates the data types of columns in a `DataFrame`.
+    Check and update the data types of columns in a `DataFrame`.
 
     Parameters
     ----------
@@ -397,7 +397,7 @@ def check_dtypes(dataframe: DataFrame, datatypes: Series) -> DataFrame:
 
 def drop_empty_columns(df_: DataFrame) -> DataFrame:
     """
-    Function that removes empty columns
+    Remove empty columns from a `DataFrame`.
     """
     cols_to_keep = []
     for col in df_.columns:
@@ -408,7 +408,7 @@ def drop_empty_columns(df_: DataFrame) -> DataFrame:
 
 def intersection_cols(dfs_: List[DataFrame]) -> DataFrame:
     """
-    Function that resolves columns issues of a `list` of dataframes
+    Resolve column issues in a `list` of dataframes.
 
     Parameters
     ----------
