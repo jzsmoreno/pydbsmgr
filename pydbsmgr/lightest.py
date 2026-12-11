@@ -156,7 +156,7 @@ class LightCleaner:
                     except AttributeError as e:
                         msg = f"It was not possible to perform the cleaning, the column {cols[column_index]} is duplicated. Error: {e}"
                         logging.warning(msg)
-                        sys.exit("Perform correction manually")
+                        raise ValueError(f"Cannot clean column {cols[column_index]}: {e}") from e
 
                     if not fast_execution:
                         no_emoji = kwargs.get("no_emoji", False)

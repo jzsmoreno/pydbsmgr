@@ -46,12 +46,12 @@ class FrameCheck:
             Variable indicating whether columns with all their values empty should be removed. Defaults to `True`.
         """
         if drop_empty_cols:
-            for count, df in enumerate(self._dfs):
-                self._dfs[count] = drop_empty_columns(df)
+            for count in range(len(self._dfs)):
+                self._dfs[count] = drop_empty_columns(self._dfs[count])
                 logger.info(f"{count+1}) Empty columns have been removed.")
-                self._dfs[count].columns = clean_transform(df.columns, cols_upper_case)
+                self._dfs[count].columns = clean_transform(self._dfs[count].columns, cols_upper_case)
                 logger.info(f"{count+1}) Columns have been cleaned and transformed.")
-                self._dfs[count] = self._ops_dtypes(df, count)
+                self._dfs[count] = self._ops_dtypes(self._dfs[count], count)
 
     def get_frames(self) -> List[DataFrame]:
         return self._dfs

@@ -64,9 +64,14 @@ def generate_secure_password(pass_len: int = 24) -> str:
     """
     Generate a secure password with the specified length.
     """
-    config = parse_config(load_config("./pydbsmgr/utils/config.ini"))
+    import secrets
+    from pathlib import Path
+    
+    # Use the package's actual config file location
+    config_path = Path(__file__).parent / "config.ini"
+    config = parse_config(load_config(str(config_path)))
     char_matrix = config["security"]["char_matrix"]
-    return "".join(random.choice(char_matrix) for _ in range(pass_len))
+    return "".join(secrets.choice(char_matrix) for _ in range(pass_len))
 
 
 def coerce_datetime(x: str) -> np.datetime64:
@@ -194,9 +199,15 @@ def terminate_process(file_path: str) -> None:
             pass
 
 
-def erase_files(format: str = "log") -> None:
-    """Erase all files with the given format."""
-    for filename in glob.glob(f"*.{format}"):
+def erase_files(file_format: str = "log") -> None:
+    """Erase all files with the given format.
+    
+    Parameters
+    ----------
+    file_format : str
+        The file format to erase (e.g., 'log', 'csv').
+    """
+    for filename in glob.glob(f"*.{file_format}"):
         try:
             os.remove(filename)
         except OSError:

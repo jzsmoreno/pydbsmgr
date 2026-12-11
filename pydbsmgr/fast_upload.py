@@ -401,9 +401,16 @@ class DataFrameToSQL(ColumnsCheck):
         `str`
             Sanitized identifier safe for SQL queries
         """
+        if not identifier:
+            return "_"
+        
+        # Remove dangerous characters
         sanitized = identifier.replace("'", "").replace('"', "").replace(";", "").replace("--", "")
-        if not sanitized[0].isalpha() and sanitized[0] != "_":
+        
+        # Ensure the identifier starts with a letter or underscore
+        if not sanitized or (not sanitized[0].isalpha() and sanitized[0] != "_"):
             sanitized = "_" + sanitized
+        
         return sanitized.replace(" ", "")
 
     def _create_table_query(
@@ -656,7 +663,9 @@ class UploadToSQL(DataFrameToSQL):
                 if verbose:
                     logger.info(f"Auto-resolved to {len(df_chunks)} chunks of ~{n} rows each")
             else:
-                df_chunks = np.array_split(df, chunk_size)
+                # Use pandas-native splitting to preserve DataFrame structure
+                # np.array_split returns numpy arrays, not DataFrames
+                df_chunks = [df.iloc[i : i + chunk_size] for i in range(0, len(df), chunk_size)]
 
             stats["chunks_processed"] = len(df_chunks)
 

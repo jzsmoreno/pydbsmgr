@@ -1,4 +1,4 @@
-numpy<2.0.0
+numpy>=2.0.0
 pandas
 polars
 missingno
@@ -6,9 +6,9 @@ pyodbc
 ipython
 SQLAlchemy
 pyyaml
-azure-storage-blob==12.16.0
-python-dotenv==1.2.2
-openpyxl==3.1.2
+azure-storage-blob>=12.16.0
+python-dotenv>=1.2.2
+openpyxl>=3.1.2
 pyarrow
 fastparquet
 loguru

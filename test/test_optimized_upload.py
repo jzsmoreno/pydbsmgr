@@ -377,7 +377,9 @@ class TestIntegration:
         df = pd.DataFrame({"a": range(1000)})
 
         uploader = UploadToSQL("mock")
-        chunks = np.array_split(df, uploader._calculate_optimal_chunk_size(len(df)))
+        chunk_size = uploader._calculate_optimal_chunk_size(len(df))
+        # Use pandas-native splitting to preserve DataFrame structure
+        chunks = [df.iloc[i : i + chunk_size] for i in range(0, len(df), chunk_size)]
 
         reconstructed = pd.concat(chunks).sort_index()
 

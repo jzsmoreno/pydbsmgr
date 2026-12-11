@@ -25,6 +25,7 @@ class StorageController(ControllerFeatures):
         """Create blob storage client and container client."""
         self.__connection_string = connection_string
         self.container_name = container_name
+        self.file_list = []  # Initialize file_list for manual mode
 
         self._blob_service_client = BlobServiceClient.from_connection_string(
             self.__connection_string

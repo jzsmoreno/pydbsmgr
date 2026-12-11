@@ -56,9 +56,10 @@ class EventLogger:
 class EventLogBook:
     """Allows you to create and write new lines in a logbook."""
 
-    def __init__(self, file_name: str, file_path: str) -> None:
+    def __init__(self, file_name: str, file_path: str, encoding: str = "latin1") -> None:
         self.file_name = f"{file_name}.csv"
         self.file_path = file_path
+        self._encoding = encoding  # Initialize encoding to avoid AttributeError
         self._check_file_existence()
 
     @property

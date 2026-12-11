@@ -406,34 +406,36 @@ def drop_empty_columns(df_: DataFrame) -> DataFrame:
     return df_[cols_to_keep].copy()
 
 
-def intersection_cols(dfs_: List[DataFrame]) -> DataFrame:
+def intersection_cols(dfs_: List[DataFrame]) -> List[DataFrame]:
     """
-    Resolve column issues in a `list` of dataframes.
+    Resolve column issues in a `list` of dataframes by computing the intersection.
 
     Parameters
     ----------
     dfs_ : List[DataFrame]
-        The `list` of dataframes with columns to be resolves.
+        The `list` of dataframes with columns to be resolved.
 
     Returns
     -------
-    dfs_ : List[DataFrame]
-        The `list` of dataframes with the corrections in their columns (intersection).
+    List[DataFrame]
+        The `list` of dataframes with only the columns that exist in all dataframes.
     """
-    min_cols = []
-    index_dfs = []
-    for i, df in enumerate(dfs_):
-        min_cols.append(len(df.columns))
-        index_dfs.append(i)
-    df_dict = dict(zip(min_cols, index_dfs))
-
-    min_col = min(min_cols)
-    index_min = df_dict[min_col]
-    cols_ = set(dfs_[index_min].columns)
-    for i, df in enumerate(dfs_):
-        dfs_[i] = (dfs_[i][list(cols_)]).copy()
-
-    return dfs_
+    if not dfs_:
+        return []
+    
+    # Compute the intersection of all column sets
+    common_cols = set(dfs_[0].columns)
+    for df in dfs_[1:]:
+        common_cols &= set(df.columns)
+    
+    # Keep only the common columns in each dataframe
+    result = []
+    for df in dfs_:
+        # Filter to keep only columns that exist in all dataframes
+        cols_to_keep = [col for col in df.columns if col in common_cols]
+        result.append(df[cols_to_keep].copy())
+    
+    return result
 
 
 def clearConsole():
