@@ -401,9 +401,16 @@ class DataFrameToSQL(ColumnsCheck):
         `str`
             Sanitized identifier safe for SQL queries
         """
+        if not identifier:
+            return "_"
+
+        # Remove dangerous characters
         sanitized = identifier.replace("'", "").replace('"', "").replace(";", "").replace("--", "")
-        if not sanitized[0].isalpha() and sanitized[0] != "_":
+
+        # Ensure the identifier starts with a letter or underscore
+        if not sanitized or (not sanitized[0].isalpha() and sanitized[0] != "_"):
             sanitized = "_" + sanitized
+
         return sanitized.replace(" ", "")
 
     def _create_table_query(
@@ -650,8 +657,8 @@ class UploadToSQL(DataFrameToSQL):
             if chunk_size <= 0:
                 raise ValueError("chunk_size must be positive")
 
-            if auto_resolve and len(df) >= 500000:  # 0.5M rows
-                n = max(int(len(df) * frac), 1000)  # Minimum 1000 rows per chunk
+            if auto_resolve and len(df) >= 500_000:  # 0.5M rows
+                n = max(int(len(df) * frac), 1_000)  # Minimum 1000 rows per chunk
                 df_chunks = [df[i : i + n] for i in range(0, len(df), n)]
                 if verbose:
                     logger.info(f"Auto-resolved to {len(df_chunks)} chunks of ~{n} rows each")
@@ -700,11 +707,11 @@ class UploadToSQL(DataFrameToSQL):
         `int`
             Optimal number of chunks for processing
         """
-        if total_rows < 10000:
+        if total_rows < 10_000:
             return 1
-        elif total_rows < 100000:
+        elif total_rows < 100_000:
             return 4
-        elif total_rows < 1000000:
+        elif total_rows < 1_000_000:
             return 10
         else:
             return 20

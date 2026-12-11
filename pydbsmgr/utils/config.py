@@ -1,3 +1,4 @@
+import ast
 from configparser import ConfigParser
 
 
@@ -40,6 +41,7 @@ def parse_config(config):
     for key, child in config.items():
         parsed_config[key] = {}
         for child_key, value in child.items():
-            parsed_config[key][child_key] = eval(value)
+            # Use ast.literal_eval instead of eval for security
+            parsed_config[key][child_key] = ast.literal_eval(value)
 
     return parsed_config

@@ -1,32 +1,132 @@
+import os
 from datetime import datetime
 from unittest.mock import Mock, patch
 
 import numpy as np
 import pandas as pd
+import pyodbc
 import pytest
 
 from pydbsmgr.fast_upload import DataFrameToSQL, UploadToSQL
 
 """
-Pre-test setup (required before running pytest):
+Tests for the optimized DataFrame -> SQL Server upload helpers.
 
-1. Build the Docker image:
-   docker build -t test .
+Most tests are pure unit tests (they mock `pyodbc.connect`), so they need no
+database at all:
 
-2. Run the container in detached mode:
-   docker run -d -p 1435:1433 test
+    pytest test/test_optimized_upload.py
+
+The two `UploadToSQL.execute` tests (`test_execute_new_table` and
+`test_execute_append`) open a real connection to check whether the target table
+exists. They use the `mssql_connection_string` fixture, which **skips** them with
+instructions when no SQL Server is reachable, and fails when
+`PYDBSMGR_MSSQL_REQUIRED=1` is set (that is what CI does).
+
+To run them locally, start the container with the same name the CI uses, so
+debugging commands such as `docker logs test-container` never fail with
+`Error response from daemon: No such container: test-container`:
+
+    # 1. Build the image once (SQL Server 2022 is linux/amd64 only)
+    docker build --platform linux/amd64 -t pydbsmgr-mssql .
+
+    # 2. (Re)create the container - idempotent, no name conflicts
+    docker rm -f test-container 2> /dev/null || true
+    docker run -d \
+        --platform linux/amd64 \
+        --name test-container \
+        -e ACCEPT_EULA=Y \
+        -e MSSQL_PID=Developer \
+        -e MSSQL_SA_PASSWORD=vSk60DcYRU \
+        -p 1435:1433 \
+        pydbsmgr-mssql
+
+    # 3. Remove it when done (never fails if it is already gone)
+    docker rm -f test-container
 
 Notes:
 - Ensure Docker is installed and running.
-- Port 1435 on the host maps to 1433 in the container.
-- If the container is already running, you may need to stop/remove it first:
-    docker ps
-    docker stop <container_id>
-    docker rm <container_id>
-
-Optional automation:
-You can wrap this in a Makefile or script to run before pytest.
+- On Apple Silicon / arm64 Linux the linux/amd64 image runs through emulation:
+  enable "Use Rosetta for x86_64/amd64 emulation" in Docker Desktop, or register
+  binfmt/QEMU (`docker run --privileged --rm tonistiigi/binfmt --install amd64`).
+- Host, port, `sa` password and ODBC driver name are configurable through the
+  PYDBSMGR_MSSQL_HOST, PYDBSMGR_MSSQL_PORT, MSSQL_SA_PASSWORD and
+  PYDBSMGR_ODBC_DRIVER environment variables (useful on macOS where the ODBC
+  driver may be installed under a different name, e.g. "{ODBC Driver 17 for SQL
+  Server}").
 """
+
+# Port 1435 on the host is mapped to 1433 inside the container (see Dockerfile).
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = "1435"
+DEFAULT_PASSWORD = "vSk60DcYRU"
+DEFAULT_DRIVER = "ODBC Driver 18 for SQL Server"
+
+
+def build_connection_string() -> str:
+    """Build the ODBC connection string used by the SQL Server test fixtures.
+
+    Values are read from the environment so the same test suite can run against a
+    container, a local SQL Server or a CI service without code changes.
+
+    Returns
+    -------
+    `str`
+        ODBC connection string pointing to the test SQL Server instance.
+    """
+    host = os.getenv("PYDBSMGR_MSSQL_HOST", DEFAULT_HOST)
+    port = os.getenv("PYDBSMGR_MSSQL_PORT", DEFAULT_PORT)
+    password = os.getenv("MSSQL_SA_PASSWORD", DEFAULT_PASSWORD)
+    driver = os.getenv("PYDBSMGR_ODBC_DRIVER", DEFAULT_DRIVER)
+
+    return (
+        f"Driver={{{driver}}};"
+        f"Server={host},{port};"
+        "Database=master;"
+        "UID=sa;"
+        f"PWD={password};"
+        "Encrypt=no;"
+        "TrustServerCertificate=yes;"
+    )
+
+
+@pytest.fixture(scope="session")
+def mssql_connection_string() -> str:
+    """Return a connection string for a *reachable* SQL Server instance.
+
+    The fixture is only used by tests that really talk to the database. When the
+    server is unreachable the tests are skipped with setup instructions instead
+    of failing with a driver error (a missing container used to surface as
+    `Error response from daemon: No such container: test-container`). Set
+    `PYDBSMGR_MSSQL_REQUIRED=1` (CI does that) to turn the skip into a failure.
+
+    Returns
+    -------
+    `str`
+        ODBC connection string of the verified SQL Server instance.
+    """
+    connection_string = build_connection_string()
+    required = os.getenv("PYDBSMGR_MSSQL_REQUIRED", "0") == "1"
+
+    try:
+        connection = pyodbc.connect(connection_string, timeout=3, autocommit=True)
+    except pyodbc.Error as error:
+        message = (
+            f"SQL Server is not reachable ({error}).\n"
+            "Start the test container before running these tests:\n"
+            "  docker build --platform linux/amd64 -t pydbsmgr-mssql .\n"
+            "  docker rm -f test-container 2> /dev/null || true\n"
+            "  docker run -d --platform linux/amd64 --name test-container \\\n"
+            "    -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=vSk60DcYRU \\\n"
+            "    -p 1435:1433 pydbsmgr-mssql"
+        )
+        if required:
+            pytest.fail(message)
+        pytest.skip(message)
+
+    connection.close()
+
+    return connection_string
 
 
 class TestDataFrameToSQL:
@@ -46,15 +146,7 @@ class TestDataFrameToSQL:
 
     @pytest.fixture
     def mock_connection_string(self):
-        return (
-            "Driver={ODBC Driver 18 for SQL Server};"
-            "Server=localhost,1435;"
-            "Database=master;"
-            "UID=sa;"
-            "PWD=vSk60DcYRU;"
-            "Encrypt=no;"
-            "TrustServerCertificate=yes;"
-        )
+        return build_connection_string()
 
     # -------------------------
     # Preprocess tests
@@ -202,15 +294,7 @@ class TestUploadToSQL:
 
     @pytest.fixture
     def conn_str(self):
-        return (
-            "Driver={ODBC Driver 18 for SQL Server};"
-            "Server=localhost,1435;"
-            "Database=master;"
-            "UID=sa;"
-            "PWD=vSk60DcYRU;"
-            "Encrypt=no;"
-            "TrustServerCertificate=yes;"
-        )
+        return build_connection_string()
 
     # -------------------------
     # Chunk size
@@ -231,8 +315,8 @@ class TestUploadToSQL:
     # -------------------------
     # Execute
     # -------------------------
-    def test_execute_new_table(self, sample_df, conn_str):
-        uploader = UploadToSQL(conn_str)
+    def test_execute_new_table(self, sample_df, mssql_connection_string):
+        uploader = UploadToSQL(mssql_connection_string)
 
         with patch.object(uploader, "_table_exists", return_value=False):
             with patch.object(
@@ -248,8 +332,8 @@ class TestUploadToSQL:
                     mock_import.assert_called_once()
                     assert mock_upload.call_count == 0  # No upload_table calls with chunk_size=1
 
-    def test_execute_append(self, sample_df, conn_str):
-        uploader = UploadToSQL(conn_str)
+    def test_execute_append(self, sample_df, mssql_connection_string):
+        uploader = UploadToSQL(mssql_connection_string)
 
         with patch.object(uploader, "_table_exists", return_value=True):
             with patch.object(
@@ -293,7 +377,9 @@ class TestIntegration:
         df = pd.DataFrame({"a": range(1000)})
 
         uploader = UploadToSQL("mock")
-        chunks = np.array_split(df, uploader._calculate_optimal_chunk_size(len(df)))
+        chunk_size = uploader._calculate_optimal_chunk_size(len(df))
+        # Use pandas-native splitting to preserve DataFrame structure
+        chunks = [df.iloc[i : i + chunk_size] for i in range(0, len(df), chunk_size)]
 
         reconstructed = pd.concat(chunks).sort_index()
 

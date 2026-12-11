@@ -17,7 +17,7 @@ logger.add(LOG_FILE, rotation="100 KB")
 
 
 class FrameCheck:
-    """Class for checking and transforming a `DataFrame`/dataframes"""
+    """Class for checking and transforming a `DataFrame`/dataframes."""
 
     def __init__(
         self, _df: Union[DataFrame, List[DataFrame]], df_names: Union[str, List[str]] = None
@@ -36,7 +36,7 @@ class FrameCheck:
             raise TypeError("Input should be either a single dataframe or a list of dataframes")
 
     def fix(self, cols_upper_case: bool = False, drop_empty_cols: bool = True) -> None:
-        """Performs the clean of the data and validation
+        """Clean and validate the data.
 
         Parameters
         ----------
@@ -46,12 +46,14 @@ class FrameCheck:
             Variable indicating whether columns with all their values empty should be removed. Defaults to `True`.
         """
         if drop_empty_cols:
-            for count, df in enumerate(self._dfs):
-                self._dfs[count] = drop_empty_columns(df)
+            for count in range(len(self._dfs)):
+                self._dfs[count] = drop_empty_columns(self._dfs[count])
                 logger.info(f"{count+1}) Empty columns have been removed.")
-                self._dfs[count].columns = clean_transform(df.columns, cols_upper_case)
+                self._dfs[count].columns = clean_transform(
+                    self._dfs[count].columns, cols_upper_case
+                )
                 logger.info(f"{count+1}) Columns have been cleaned and transformed.")
-                self._dfs[count] = self._ops_dtypes(df, count)
+                self._dfs[count] = self._ops_dtypes(self._dfs[count], count)
 
     def get_frames(self) -> List[DataFrame]:
         return self._dfs
@@ -144,7 +146,7 @@ class FrameCheck:
 
     @abstractmethod
     def _ops_dtypes(self, df: DataFrame, count: int) -> DataFrame:
-        """Processing of data types"""
+        """Process the data types."""
         df = check_dtypes(df, df.dtypes)
         logger.info(f"{count+1}) The data type has been verified.")
         df = df.replace(r"(nan|Nan)", np.nan, regex=True)
@@ -154,7 +156,7 @@ class FrameCheck:
         return df
 
     def _create_yaml_tree(self) -> None:
-        """Function that creates a `yaml` configuration file for database data type validation."""
+        """Create a `yaml` configuration file for database data type validation."""
         data = {
             col_name: {"type": [data_type], "sql_name": [col_name.replace(" ", "_")]}
             for col_name, data_type in zip(

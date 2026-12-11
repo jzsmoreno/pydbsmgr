@@ -13,18 +13,19 @@ from pydbsmgr.utils.tools import ControllerFeatures
 
 
 def get_connection_string() -> str:
-    """Get connection string. Load env variables from `.env`"""
+    """Get connection string. Load env variables from `.env`."""
     load_dotenv()
     return os.getenv("CONNECTION_STRING")
 
 
 class StorageController(ControllerFeatures):
-    """Retrieve blobs from a container/directory"""
+    """Retrieve blobs from a container/directory."""
 
     def __init__(self, connection_string: str, container_name: str):
-        """Create blob storage client and container client"""
+        """Create blob storage client and container client."""
         self.__connection_string = connection_string
         self.container_name = container_name
+        self.file_list = []  # Initialize file_list for manual mode
 
         self._blob_service_client = BlobServiceClient.from_connection_string(
             self.__connection_string
@@ -44,7 +45,7 @@ class StorageController(ControllerFeatures):
     def get_parquet(
         self, directory_name: str, regex: str, manual_mode: bool = False
     ) -> Tuple[List[DataFrame], List[str]]:
-        """Perform reading of `.parquet` and `.parquet.gzip` files in container-directory"""
+        """Perform reading of `.parquet` and `.parquet.gzip` files in container-directory."""
         file_list = (
             self.file_list
             if manual_mode
@@ -63,7 +64,7 @@ class StorageController(ControllerFeatures):
         compression: bool = True,
         overwrite: bool = True,
     ) -> None:
-        """Perform upload of `.parquet` and `.parquet.gzip` files in container-directory"""
+        """Perform upload of `.parquet` and `.parquet.gzip` files in container-directory."""
         for df, blob_name in zip(dfs, blob_names):
             blob_path_name = f"{directory_name}/{blob_name}"
             parquet_data = df.to_parquet(
@@ -82,7 +83,7 @@ class StorageController(ControllerFeatures):
     def get_excel_csv(
         self, directory_name: str, regex: str, manual_mode: bool = False
     ) -> Tuple[List[DataFrame], List[str]]:
-        """Perform reading of `.xlsx` and `.csv` files in container-directory"""
+        """Perform reading of `.xlsx` and `.csv` files in container-directory."""
         file_list = (
             self.file_list
             if manual_mode
@@ -101,7 +102,7 @@ class StorageController(ControllerFeatures):
         encoding: str = "utf-8",
         overwrite: bool = True,
     ) -> None:
-        """Perform upload of `.xlsx` and `.csv` files in container-directory"""
+        """Perform upload of `.xlsx` and `.csv` files in container-directory."""
         for df, blob_name in zip(dfs, blob_names):
             blob_path_name = f"{directory_name}/{blob_name}"
             if format_type == "csv":
@@ -168,14 +169,14 @@ class StorageController(ControllerFeatures):
         return blob_client.download_blob().readall()
 
     def show_all_blobs(self) -> None:
-        """Show directories from a container"""
+        """Show directories from a container."""
         print(f"Container Name: {self.container_name}")
         for blob in self._container_client.list_blobs():
             if len(blob.name.split("/")) > 1:
                 print(f"\tBlob name : {blob.name}")
 
     def get_all_blob(self, filter_criteria: str = None) -> List[str]:
-        """Get all blob names from a container"""
+        """Get all blob names from a container."""
         blob_names = [
             blob.name
             for blob in self._container_client.list_blobs()
@@ -184,7 +185,7 @@ class StorageController(ControllerFeatures):
         return self._list_filter(blob_names, filter_criteria) if filter_criteria else blob_names
 
     def show_blobs(self, directory_name: str) -> None:
-        """Show blobs from a directory"""
+        """Show blobs from a directory."""
         print(f"Container Name: {self.container_name}")
         print(f"\tDirectory Name: {directory_name}")
         for file in self._container_client.walk_blobs(

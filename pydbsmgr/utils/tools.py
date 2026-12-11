@@ -21,7 +21,7 @@ from pydbsmgr.utils.config import load_config, parse_config
 
 
 def disableprints(func: Callable) -> Callable:
-    """Decorator to temporarily suppress print statements in a function"""
+    """Create a decorator that temporarily suppresses print statements in a function."""
 
     def wrapper(*args, **kwargs):
         with open(os.devnull, "w") as devnull:
@@ -37,7 +37,7 @@ def disableprints(func: Callable) -> Callable:
 
 
 def most_repeated_item(items: List[str], two_most_common: bool = False) -> Tuple[str, str | None]:
-    """Returns a `Tuple` with the most common elements of a `list`.
+    """Return a `Tuple` with the most common elements of a `list`.
 
     Parameters
     ----------
@@ -62,11 +62,16 @@ def most_repeated_item(items: List[str], two_most_common: bool = False) -> Tuple
 
 def generate_secure_password(pass_len: int = 24) -> str:
     """
-    Generate a secure password with the length specified
+    Generate a secure password with the specified length.
     """
-    config = parse_config(load_config("./pydbsmgr/utils/config.ini"))
+    import secrets
+    from pathlib import Path
+
+    # Use the package's actual config file location
+    config_path = Path(__file__).parent / "config.ini"
+    config = parse_config(load_config(str(config_path)))
     char_matrix = config["security"]["char_matrix"]
-    return "".join(random.choice(char_matrix) for _ in range(pass_len))
+    return "".join(secrets.choice(char_matrix) for _ in range(pass_len))
 
 
 def coerce_datetime(x: str) -> np.datetime64:
@@ -78,7 +83,7 @@ def coerce_datetime(x: str) -> np.datetime64:
 
 
 class ColumnsCheck:
-    """Performs checks on the columns of a DataFrame"""
+    """Perform checks on the columns of a `DataFrame`."""
 
     def __init__(self, df: DataFrame):
         self.df = df
@@ -194,9 +199,15 @@ def terminate_process(file_path: str) -> None:
             pass
 
 
-def erase_files(format: str = "log") -> None:
-    """Erase all files with the given format."""
-    for filename in glob.glob(f"*.{format}"):
+def erase_files(file_format: str = "log") -> None:
+    """Erase all files with the given format.
+
+    Parameters
+    ----------
+    file_format : str
+        The file format to erase (e.g., 'log', 'csv').
+    """
+    for filename in glob.glob(f"*.{file_format}"):
         try:
             os.remove(filename)
         except OSError:
@@ -207,7 +218,7 @@ def erase_files(format: str = "log") -> None:
 def get_extraction_date(
     filename: str | List[str], REGEX_PATTERN: str = r"\d{4}-\d{2}-\d{2}"
 ) -> str | List[str]:
-    """Allows to extract the date of extraction according to the directory within the storage account.
+    """Extract the date of extraction from the file path.
 
     Parameters
     ----------
@@ -292,7 +303,7 @@ class ColumnsDtypes:
 
 
 def create_directory(data, parent_path=""):
-    """Creates the directory tree from a `yaml` file."""
+    """Create the directory tree from a `yaml` file."""
     for key, value in data.items():
         path = os.path.join(parent_path, key)
         if isinstance(value, dict):
@@ -303,7 +314,7 @@ def create_directory(data, parent_path=""):
 
 
 def create_directories_from_yaml(yaml_file):
-    """Reads a `yaml` file and creates directories based on its content."""
+    """Read a `yaml` file and create directories based on its content."""
     with open(yaml_file, "r") as file:
         data = yaml.safe_load(file)
         create_directory(data)

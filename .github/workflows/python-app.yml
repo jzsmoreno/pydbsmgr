@@ -22,23 +22,43 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    # Single source of truth for the SQL Server test instance. These variables are
+    # exported to every step, so the Docker commands below and pytest
+    # (test/test_optimized_upload.py reads PYDBSMGR_MSSQL_* / MSSQL_SA_PASSWORD)
+    # always agree on image name, container name, port and password.
+    env:
+      DOCKER_IMAGE: pydbsmgr-mssql
+      CONTAINER_NAME: test-container
+      HOST_PORT: "1435"
+      MSSQL_SA_PASSWORD: vSk60DcYRU
+      MSSQL_PID: Developer
+
     steps:
     - uses: actions/checkout@v4
 
     - name: Set up Python 3.10
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: "3.10"
 
-    # ✅ Install ODBC Driver 18
+    # ✅ Install ODBC Driver 18 (distro version detected, so it also works on 24.04)
     - name: Install ODBC Driver 18 for SQL Server
       run: |
-        sudo apt-get update
-        sudo apt-get install -y curl apt-transport-https gnupg
+        set -euo pipefail
+        UBUNTU_VERSION="$(lsb_release -rs)"
 
-        curl https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key add -
-        curl https://packages.microsoft.com/config/ubuntu/22.04/prod.list \
-          | sudo tee /etc/apt/sources.list.d/mssql-release.list
+        sudo apt-get update
+        sudo apt-get install -y curl gnupg apt-transport-https ca-certificates
+
+        curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
+          | sudo gpg --dearmor --yes -o /usr/share/keyrings/microsoft-prod.gpg
+        sudo chmod 644 /usr/share/keyrings/microsoft-prod.gpg
+        # kept for sources that do not carry an inline signed-by= option
+        sudo install -m 644 /usr/share/keyrings/microsoft-prod.gpg \
+          /etc/apt/trusted.gpg.d/microsoft-prod.gpg
+
+        curl -fsSL "https://packages.microsoft.com/config/ubuntu/${UBUNTU_VERSION}/prod.list" \
+          | sudo tee /etc/apt/sources.list.d/mssql-release.list > /dev/null
 
         sudo apt-get update
         sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
@@ -50,7 +70,7 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install flake8 pytest black[jupyter]==24.1.1 pyodbc
+        pip install flake8 pytest black[jupyter]>=24.1.1 pyodbc
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
     - name: Lint with flake8
@@ -62,36 +82,91 @@ jobs:
       run: |
         black . --check --line-length 100
 
-    # 🐳 Build Docker image
+    # 🐳 Build Docker image (SQL Server 2022 images are linux/amd64 only)
     - name: Build Docker image
-      run: docker build -t test .
-
-    # 🐳 Run container (SQL Server expected on 1433)
-    - name: Run Docker container
-      run: docker run -d -p 1435:1433 --name test-container test
-
-    # ⏳ Wait for service
-    - name: Wait for service on port 1435
       run: |
-        for i in {1..20}; do
-          nc -z localhost 1435 && echo "Service is ready" && exit 0
-          echo "Waiting for service..."
+        set -euo pipefail
+        echo "Docker daemon architecture: $(docker version --format '{{.Server.Arch}}')"
+        docker build \
+          --platform linux/amd64 \
+          --build-arg MSSQL_SA_PASSWORD="${MSSQL_SA_PASSWORD}" \
+          -t "${DOCKER_IMAGE}:latest" \
+          .
+
+    # 🐳 Run container: idempotent and fails loudly instead of leaving a dangling name
+    - name: Run Docker container
+      run: |
+        set -euo pipefail
+
+        # Drop any leftover container using the same name (re-runs / self-hosted runners)
+        docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
+
+        if ! docker run -d \
+            --platform linux/amd64 \
+            --name "${CONTAINER_NAME}" \
+            -e ACCEPT_EULA=Y \
+            -e MSSQL_PID="${MSSQL_PID}" \
+            -e MSSQL_SA_PASSWORD="${MSSQL_SA_PASSWORD}" \
+            -p "${HOST_PORT}:1433" \
+            "${DOCKER_IMAGE}:latest"; then
+          echo "::error::Could not create container ${CONTAINER_NAME}"
+          docker logs "${CONTAINER_NAME}" || true
+          exit 1
+        fi
+
+        docker ps --filter "name=${CONTAINER_NAME}" \
+          --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+
+    # ⏳ Wait until SQL Server really answers queries (port open is not enough)
+    - name: Wait for SQL Server on port 1435
+      run: |
+        set -uo pipefail
+
+        for attempt in $(seq 1 60); do
+          if docker exec "${CONTAINER_NAME}" bash -c '
+            for sqlcmd in /opt/mssql-tools18/bin/sqlcmd /opt/mssql-tools/bin/sqlcmd; do
+              if [ -x "${sqlcmd}" ]; then
+                SQLCMDPASSWORD="${MSSQL_SA_PASSWORD}" \
+                  "${sqlcmd}" -S "localhost,1433" -U sa -C -Q "SELECT 1" > /dev/null 2>&1 \
+                  && exit 0
+              fi
+            done
+            exit 1
+          '; then
+            echo "SQL Server is ready (attempt ${attempt}/60)"
+            exit 0
+          fi
+
+          echo "Waiting for SQL Server... (attempt ${attempt}/60)"
           sleep 2
         done
-        docker logs test-container
-        echo "Service not ready in time" && exit 1
+
+        echo "::error::SQL Server did not become ready in time"
+        docker logs "${CONTAINER_NAME}" || true
+        exit 1
 
     - name: Test with pytest
+      env:
+        PYDBSMGR_MSSQL_HOST: 127.0.0.1
+        PYDBSMGR_MSSQL_PORT: ${{ env.HOST_PORT }}
+        PYDBSMGR_ODBC_DRIVER: ODBC Driver 18 for SQL Server
+        # Database-dependent tests must fail (not skip) when SQL Server is down
+        PYDBSMGR_MSSQL_REQUIRED: "1"
       run: pytest
 
-    # 🪵 Show logs if something fails
+    # 🪵 Show logs if something fails (never fail this step on a missing container)
     - name: Show container logs
       if: failure()
-      run: docker logs test-container
-
-    # 🧹 Cleanup
-    - name: Stop Docker container
-      if: always()
       run: |
-        docker stop test-container
-        docker rm test-container
+        if docker ps -a --format '{{.Names}}' | grep -qx "${CONTAINER_NAME}"; then
+          docker inspect --format 'State: {{.State.Status}} / exit code {{.State.ExitCode}}' \
+            "${CONTAINER_NAME}" || true
+          docker logs "${CONTAINER_NAME}" || true
+        else
+          echo "Container ${CONTAINER_NAME} does not exist; no logs to show."
+        fi
+
+    # 🧹 Cleanup (always succeeds, even when the container was never created)
+    - name: Stop and remove Docker container
+      if: always()
+      run: docker rm -f "${CONTAINER_NAME}" > /dev/null 2>&1 || true
