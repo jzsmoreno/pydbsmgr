@@ -403,14 +403,14 @@ class DataFrameToSQL(ColumnsCheck):
         """
         if not identifier:
             return "_"
-        
+
         # Remove dangerous characters
         sanitized = identifier.replace("'", "").replace('"', "").replace(";", "").replace("--", "")
-        
+
         # Ensure the identifier starts with a letter or underscore
         if not sanitized or (not sanitized[0].isalpha() and sanitized[0] != "_"):
             sanitized = "_" + sanitized
-        
+
         return sanitized.replace(" ", "")
 
     def _create_table_query(

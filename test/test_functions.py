@@ -53,6 +53,7 @@ def test_lightest(lightest_with_data):
     fecha, first_date, anther_date, third_date = lightest_with_data
     # pandas 3.0+ converts NaT to nan (float) when using astype(str)
     import numpy as np
+
     comparison = ["1974-09-10", "1973-01-06", "1975-01-18", "2020-08-25", np.nan]
     assert fecha == comparison
     assert first_date == comparison

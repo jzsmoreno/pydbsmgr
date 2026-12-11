@@ -66,7 +66,7 @@ def generate_secure_password(pass_len: int = 24) -> str:
     """
     import secrets
     from pathlib import Path
-    
+
     # Use the package's actual config file location
     config_path = Path(__file__).parent / "config.ini"
     config = parse_config(load_config(str(config_path)))
@@ -201,7 +201,7 @@ def terminate_process(file_path: str) -> None:
 
 def erase_files(file_format: str = "log") -> None:
     """Erase all files with the given format.
-    
+
     Parameters
     ----------
     file_format : str

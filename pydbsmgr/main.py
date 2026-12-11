@@ -422,19 +422,19 @@ def intersection_cols(dfs_: List[DataFrame]) -> List[DataFrame]:
     """
     if not dfs_:
         return []
-    
+
     # Compute the intersection of all column sets
     common_cols = set(dfs_[0].columns)
     for df in dfs_[1:]:
         common_cols &= set(df.columns)
-    
+
     # Keep only the common columns in each dataframe
     result = []
     for df in dfs_:
         # Filter to keep only columns that exist in all dataframes
         cols_to_keep = [col for col in df.columns if col in common_cols]
         result.append(df[cols_to_keep].copy())
-    
+
     return result
 
 
