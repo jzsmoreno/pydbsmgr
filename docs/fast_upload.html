@@ -439,9 +439,16 @@ el.replaceWith(d);
         `str`
             Sanitized identifier safe for SQL queries
         &#34;&#34;&#34;
+        if not identifier:
+            return &#34;_&#34;
+
+        # Remove dangerous characters
         sanitized = identifier.replace(&#34;&#39;&#34;, &#34;&#34;).replace(&#39;&#34;&#39;, &#34;&#34;).replace(&#34;;&#34;, &#34;&#34;).replace(&#34;--&#34;, &#34;&#34;)
-        if not sanitized[0].isalpha() and sanitized[0] != &#34;_&#34;:
+
+        # Ensure the identifier starts with a letter or underscore
+        if not sanitized or (not sanitized[0].isalpha() and sanitized[0] != &#34;_&#34;):
             sanitized = &#34;_&#34; + sanitized
+
         return sanitized.replace(&#34; &#34;, &#34;&#34;)
 
     def _create_table_query(
@@ -956,8 +963,8 @@ Dictionary with operation statistics</p></div>
             if chunk_size &lt;= 0:
                 raise ValueError(&#34;chunk_size must be positive&#34;)
 
-            if auto_resolve and len(df) &gt;= 500000:  # 0.5M rows
-                n = max(int(len(df) * frac), 1000)  # Minimum 1000 rows per chunk
+            if auto_resolve and len(df) &gt;= 500_000:  # 0.5M rows
+                n = max(int(len(df) * frac), 1_000)  # Minimum 1000 rows per chunk
                 df_chunks = [df[i : i + n] for i in range(0, len(df), n)]
                 if verbose:
                     logger.info(f&#34;Auto-resolved to {len(df_chunks)} chunks of ~{n} rows each&#34;)
@@ -1006,11 +1013,11 @@ Dictionary with operation statistics</p></div>
         `int`
             Optimal number of chunks for processing
         &#34;&#34;&#34;
-        if total_rows &lt; 10000:
+        if total_rows &lt; 10_000:
             return 1
-        elif total_rows &lt; 100000:
+        elif total_rows &lt; 100_000:
             return 4
-        elif total_rows &lt; 1000000:
+        elif total_rows &lt; 1_000_000:
             return 10
         else:
             return 20
@@ -1274,8 +1281,8 @@ def verbose(self) -&gt; bool:
         if chunk_size &lt;= 0:
             raise ValueError(&#34;chunk_size must be positive&#34;)
 
-        if auto_resolve and len(df) &gt;= 500000:  # 0.5M rows
-            n = max(int(len(df) * frac), 1000)  # Minimum 1000 rows per chunk
+        if auto_resolve and len(df) &gt;= 500_000:  # 0.5M rows
+            n = max(int(len(df) * frac), 1_000)  # Minimum 1000 rows per chunk
             df_chunks = [df[i : i + n] for i in range(0, len(df), n)]
             if verbose:
                 logger.info(f&#34;Auto-resolved to {len(df_chunks)} chunks of ~{n} rows each&#34;)

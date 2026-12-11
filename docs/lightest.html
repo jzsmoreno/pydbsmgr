@@ -131,7 +131,7 @@ el.replaceWith(d);
         two_date_formats: bool = True,
         **kwargs,
     ) -&gt; pd.DataFrame:
-        &#34;&#34;&#34;DataFrame cleaning main function
+        &#34;&#34;&#34;Clean the dataframe.
 
         Parameters
         ----------
@@ -211,7 +211,7 @@ el.replaceWith(d);
                     except AttributeError as e:
                         msg = f&#34;It was not possible to perform the cleaning, the column {cols[column_index]} is duplicated. Error: {e}&#34;
                         logging.warning(msg)
-                        sys.exit(&#34;Perform correction manually&#34;)
+                        raise ValueError(f&#34;Cannot clean column {cols[column_index]}: {e}&#34;) from e
 
                     if not fast_execution:
                         no_emoji = kwargs.get(&#34;no_emoji&#34;, False)
@@ -272,7 +272,7 @@ el.replaceWith(d);
         two_date_formats: bool = True,
         **kwargs,
     ) -&gt; pd.DataFrame:
-        &#34;&#34;&#34;DataFrame cleaning main function
+        &#34;&#34;&#34;Clean the dataframe.
 
         Parameters
         ----------
@@ -352,7 +352,7 @@ el.replaceWith(d);
                     except AttributeError as e:
                         msg = f&#34;It was not possible to perform the cleaning, the column {cols[column_index]} is duplicated. Error: {e}&#34;
                         logging.warning(msg)
-                        sys.exit(&#34;Perform correction manually&#34;)
+                        raise ValueError(f&#34;Cannot clean column {cols[column_index]}: {e}&#34;) from e
 
                     if not fast_execution:
                         no_emoji = kwargs.get(&#34;no_emoji&#34;, False)
@@ -412,7 +412,7 @@ el.replaceWith(d);
         two_date_formats: bool = True,
         **kwargs,
     ) -&gt; pd.DataFrame:
-        &#34;&#34;&#34;DataFrame cleaning main function
+        &#34;&#34;&#34;Clean the dataframe.
 
         Parameters
         ----------
@@ -492,7 +492,7 @@ el.replaceWith(d);
                     except AttributeError as e:
                         msg = f&#34;It was not possible to perform the cleaning, the column {cols[column_index]} is duplicated. Error: {e}&#34;
                         logging.warning(msg)
-                        sys.exit(&#34;Perform correction manually&#34;)
+                        raise ValueError(f&#34;Cannot clean column {cols[column_index]}: {e}&#34;) from e
 
                     if not fast_execution:
                         no_emoji = kwargs.get(&#34;no_emoji&#34;, False)
@@ -548,7 +548,7 @@ el.replaceWith(d);
     two_date_formats: bool = True,
     **kwargs,
 ) -&gt; pd.DataFrame:
-    &#34;&#34;&#34;DataFrame cleaning main function
+    &#34;&#34;&#34;Clean the dataframe.
 
     Parameters
     ----------
@@ -628,7 +628,7 @@ el.replaceWith(d);
                 except AttributeError as e:
                     msg = f&#34;It was not possible to perform the cleaning, the column {cols[column_index]} is duplicated. Error: {e}&#34;
                     logging.warning(msg)
-                    sys.exit(&#34;Perform correction manually&#34;)
+                    raise ValueError(f&#34;Cannot clean column {cols[column_index]}: {e}&#34;) from e
 
                 if not fast_execution:
                     no_emoji = kwargs.get(&#34;no_emoji&#34;, False)
@@ -648,7 +648,7 @@ el.replaceWith(d);
     self.df = table.clone()
     return self.df.to_pandas()</code></pre>
 </details>
-<div class="desc"><p>DataFrame cleaning main function</p>
+<div class="desc"><p>Clean the dataframe.</p>
 <h2 id="parameters">Parameters</h2>
 <dl>
 <dt><strong><code>sample_frac</code></strong> :&ensp;<code>float</code></dt>

@@ -48,7 +48,7 @@ el.replaceWith(d);
 <dl>
 <dt id="pydbsmgr.logs.EventLogBook"><code class="flex name class">
 <span>class <span class="ident">EventLogBook</span></span>
-<span>(</span><span>file_name: str, file_path: str)</span>
+<span>(</span><span>file_name: str, file_path: str, encoding: str = 'latin1')</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -58,9 +58,10 @@ el.replaceWith(d);
 <pre><code class="python">class EventLogBook:
     &#34;&#34;&#34;Allows you to create and write new lines in a logbook.&#34;&#34;&#34;
 
-    def __init__(self, file_name: str, file_path: str) -&gt; None:
+    def __init__(self, file_name: str, file_path: str, encoding: str = &#34;latin1&#34;) -&gt; None:
         self.file_name = f&#34;{file_name}.csv&#34;
         self.file_path = file_path
+        self._encoding = encoding  # Initialize encoding to avoid AttributeError
         self._check_file_existence()
 
     @property

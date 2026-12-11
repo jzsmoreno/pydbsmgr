@@ -56,7 +56,7 @@ el.replaceWith(d);
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">class FrameCheck:
-    &#34;&#34;&#34;Class for checking and transforming a `DataFrame`/dataframes&#34;&#34;&#34;
+    &#34;&#34;&#34;Class for checking and transforming a `DataFrame`/dataframes.&#34;&#34;&#34;
 
     def __init__(
         self, _df: Union[DataFrame, List[DataFrame]], df_names: Union[str, List[str]] = None
@@ -75,7 +75,7 @@ el.replaceWith(d);
             raise TypeError(&#34;Input should be either a single dataframe or a list of dataframes&#34;)
 
     def fix(self, cols_upper_case: bool = False, drop_empty_cols: bool = True) -&gt; None:
-        &#34;&#34;&#34;Performs the clean of the data and validation
+        &#34;&#34;&#34;Clean and validate the data.
 
         Parameters
         ----------
@@ -85,12 +85,14 @@ el.replaceWith(d);
             Variable indicating whether columns with all their values empty should be removed. Defaults to `True`.
         &#34;&#34;&#34;
         if drop_empty_cols:
-            for count, df in enumerate(self._dfs):
-                self._dfs[count] = drop_empty_columns(df)
+            for count in range(len(self._dfs)):
+                self._dfs[count] = drop_empty_columns(self._dfs[count])
                 logger.info(f&#34;{count+1}) Empty columns have been removed.&#34;)
-                self._dfs[count].columns = clean_transform(df.columns, cols_upper_case)
+                self._dfs[count].columns = clean_transform(
+                    self._dfs[count].columns, cols_upper_case
+                )
                 logger.info(f&#34;{count+1}) Columns have been cleaned and transformed.&#34;)
-                self._dfs[count] = self._ops_dtypes(df, count)
+                self._dfs[count] = self._ops_dtypes(self._dfs[count], count)
 
     def get_frames(self) -&gt; List[DataFrame]:
         return self._dfs
@@ -183,7 +185,7 @@ el.replaceWith(d);
 
     @abstractmethod
     def _ops_dtypes(self, df: DataFrame, count: int) -&gt; DataFrame:
-        &#34;&#34;&#34;Processing of data types&#34;&#34;&#34;
+        &#34;&#34;&#34;Process the data types.&#34;&#34;&#34;
         df = check_dtypes(df, df.dtypes)
         logger.info(f&#34;{count+1}) The data type has been verified.&#34;)
         df = df.replace(r&#34;(nan|Nan)&#34;, np.nan, regex=True)
@@ -193,7 +195,7 @@ el.replaceWith(d);
         return df
 
     def _create_yaml_tree(self) -&gt; None:
-        &#34;&#34;&#34;Function that creates a `yaml` configuration file for database data type validation.&#34;&#34;&#34;
+        &#34;&#34;&#34;Create a `yaml` configuration file for database data type validation.&#34;&#34;&#34;
         data = {
             col_name: {&#34;type&#34;: [data_type], &#34;sql_name&#34;: [col_name.replace(&#34; &#34;, &#34;_&#34;)]}
             for col_name, data_type in zip(
@@ -204,7 +206,7 @@ el.replaceWith(d);
         with open(self.yaml_name, &#34;w&#34;) as file:
             yaml.dump({self.database_name: data}, file)</code></pre>
 </details>
-<div class="desc"><p>Class for checking and transforming a <code>DataFrame</code>/dataframes</p></div>
+<div class="desc"><p>Class for checking and transforming a <code>DataFrame</code>/dataframes.</p></div>
 <h3>Methods</h3>
 <dl>
 <dt id="pydbsmgr.health.FrameCheck.fix"><code class="name flex">
@@ -216,7 +218,7 @@ el.replaceWith(d);
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def fix(self, cols_upper_case: bool = False, drop_empty_cols: bool = True) -&gt; None:
-    &#34;&#34;&#34;Performs the clean of the data and validation
+    &#34;&#34;&#34;Clean and validate the data.
 
     Parameters
     ----------
@@ -226,14 +228,16 @@ el.replaceWith(d);
         Variable indicating whether columns with all their values empty should be removed. Defaults to `True`.
     &#34;&#34;&#34;
     if drop_empty_cols:
-        for count, df in enumerate(self._dfs):
-            self._dfs[count] = drop_empty_columns(df)
+        for count in range(len(self._dfs)):
+            self._dfs[count] = drop_empty_columns(self._dfs[count])
             logger.info(f&#34;{count+1}) Empty columns have been removed.&#34;)
-            self._dfs[count].columns = clean_transform(df.columns, cols_upper_case)
+            self._dfs[count].columns = clean_transform(
+                self._dfs[count].columns, cols_upper_case
+            )
             logger.info(f&#34;{count+1}) Columns have been cleaned and transformed.&#34;)
-            self._dfs[count] = self._ops_dtypes(df, count)</code></pre>
+            self._dfs[count] = self._ops_dtypes(self._dfs[count], count)</code></pre>
 </details>
-<div class="desc"><p>Performs the clean of the data and validation</p>
+<div class="desc"><p>Clean and validate the data.</p>
 <h2 id="parameters">Parameters</h2>
 <dl>
 <dt><strong><code>cols_upper_case</code></strong> :&ensp;<code>bool<code>,</code>optional</code></dt>

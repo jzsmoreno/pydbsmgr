@@ -90,12 +90,12 @@ el.replaceWith(d);
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def create_directories_from_yaml(yaml_file):
-    &#34;&#34;&#34;Reads a `yaml` file and creates directories based on its content.&#34;&#34;&#34;
+    &#34;&#34;&#34;Read a `yaml` file and create directories based on its content.&#34;&#34;&#34;
     with open(yaml_file, &#34;r&#34;) as file:
         data = yaml.safe_load(file)
         create_directory(data)</code></pre>
 </details>
-<div class="desc"><p>Reads a <code>yaml</code> file and creates directories based on its content.</p></div>
+<div class="desc"><p>Read a <code>yaml</code> file and create directories based on its content.</p></div>
 </dd>
 <dt id="pydbsmgr.utils.tools.create_directory"><code class="name flex">
 <span>def <span class="ident">create_directory</span></span>(<span>data, parent_path='')</span>
@@ -106,7 +106,7 @@ el.replaceWith(d);
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def create_directory(data, parent_path=&#34;&#34;):
-    &#34;&#34;&#34;Creates the directory tree from a `yaml` file.&#34;&#34;&#34;
+    &#34;&#34;&#34;Create the directory tree from a `yaml` file.&#34;&#34;&#34;
     for key, value in data.items():
         path = os.path.join(parent_path, key)
         if isinstance(value, dict):
@@ -115,7 +115,7 @@ el.replaceWith(d);
         else:
             os.makedirs(path, exist_ok=True)</code></pre>
 </details>
-<div class="desc"><p>Creates the directory tree from a <code>yaml</code> file.</p></div>
+<div class="desc"><p>Create the directory tree from a <code>yaml</code> file.</p></div>
 </dd>
 <dt id="pydbsmgr.utils.tools.disableprints"><code class="name flex">
 <span>def <span class="ident">disableprints</span></span>(<span>func: Callable) ‑> Callable</span>
@@ -126,7 +126,7 @@ el.replaceWith(d);
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def disableprints(func: Callable) -&gt; Callable:
-    &#34;&#34;&#34;Decorator to temporarily suppress print statements in a function&#34;&#34;&#34;
+    &#34;&#34;&#34;Create a decorator that temporarily suppresses print statements in a function.&#34;&#34;&#34;
 
     def wrapper(*args, **kwargs):
         with open(os.devnull, &#34;w&#34;) as devnull:
@@ -140,26 +140,37 @@ el.replaceWith(d);
         wrapper.__doc__ = func.__doc__
     return wrapper</code></pre>
 </details>
-<div class="desc"><p>Decorator to temporarily suppress print statements in a function</p></div>
+<div class="desc"><p>Create a decorator that temporarily suppresses print statements in a function.</p></div>
 </dd>
 <dt id="pydbsmgr.utils.tools.erase_files"><code class="name flex">
-<span>def <span class="ident">erase_files</span></span>(<span>format: str = 'log') ‑> None</span>
+<span>def <span class="ident">erase_files</span></span>(<span>file_format: str = 'log') ‑> None</span>
 </code></dt>
 <dd>
 <details class="source">
 <summary>
 <span>Expand source code</span>
 </summary>
-<pre><code class="python">def erase_files(format: str = &#34;log&#34;) -&gt; None:
-    &#34;&#34;&#34;Erase all files with the given format.&#34;&#34;&#34;
-    for filename in glob.glob(f&#34;*.{format}&#34;):
+<pre><code class="python">def erase_files(file_format: str = &#34;log&#34;) -&gt; None:
+    &#34;&#34;&#34;Erase all files with the given format.
+
+    Parameters
+    ----------
+    file_format : str
+        The file format to erase (e.g., &#39;log&#39;, &#39;csv&#39;).
+    &#34;&#34;&#34;
+    for filename in glob.glob(f&#34;*.{file_format}&#34;):
         try:
             os.remove(filename)
         except OSError:
             terminate_process(filename)
             os.remove(filename)</code></pre>
 </details>
-<div class="desc"><p>Erase all files with the given format.</p></div>
+<div class="desc"><p>Erase all files with the given format.</p>
+<h2 id="parameters">Parameters</h2>
+<dl>
+<dt><strong><code>file_format</code></strong> :&ensp;<code>str</code></dt>
+<dd>The file format to erase (e.g., 'log', 'csv').</dd>
+</dl></div>
 </dd>
 <dt id="pydbsmgr.utils.tools.generate_secure_password"><code class="name flex">
 <span>def <span class="ident">generate_secure_password</span></span>(<span>pass_len: int = 24) ‑> str</span>
@@ -171,13 +182,18 @@ el.replaceWith(d);
 </summary>
 <pre><code class="python">def generate_secure_password(pass_len: int = 24) -&gt; str:
     &#34;&#34;&#34;
-    Generate a secure password with the length specified
+    Generate a secure password with the specified length.
     &#34;&#34;&#34;
-    config = parse_config(load_config(&#34;./pydbsmgr/utils/config.ini&#34;))
+    import secrets
+    from pathlib import Path
+
+    # Use the package&#39;s actual config file location
+    config_path = Path(__file__).parent / &#34;config.ini&#34;
+    config = parse_config(load_config(str(config_path)))
     char_matrix = config[&#34;security&#34;][&#34;char_matrix&#34;]
-    return &#34;&#34;.join(random.choice(char_matrix) for _ in range(pass_len))</code></pre>
+    return &#34;&#34;.join(secrets.choice(char_matrix) for _ in range(pass_len))</code></pre>
 </details>
-<div class="desc"><p>Generate a secure password with the length specified</p></div>
+<div class="desc"><p>Generate a secure password with the specified length.</p></div>
 </dd>
 <dt id="pydbsmgr.utils.tools.get_extraction_date"><code class="name flex">
 <span>def <span class="ident">get_extraction_date</span></span>(<span>filename: str | List[str], REGEX_PATTERN: str = '\\d{4}-\\d{2}-\\d{2}') ‑> str | List[str]</span>
@@ -190,7 +206,7 @@ el.replaceWith(d);
 <pre><code class="python">def get_extraction_date(
     filename: str | List[str], REGEX_PATTERN: str = r&#34;\d{4}-\d{2}-\d{2}&#34;
 ) -&gt; str | List[str]:
-    &#34;&#34;&#34;Allows to extract the date of extraction according to the directory within the storage account.
+    &#34;&#34;&#34;Extract the date of extraction from the file path.
 
     Parameters
     ----------
@@ -213,7 +229,7 @@ el.replaceWith(d);
         return [sub_extraction_date(name) for name in filename]
     return sub_extraction_date(filename)</code></pre>
 </details>
-<div class="desc"><p>Allows to extract the date of extraction according to the directory within the storage account.</p>
+<div class="desc"><p>Extract the date of extraction from the file path.</p>
 <h2 id="parameters">Parameters</h2>
 <dl>
 <dt><strong><code>filename</code></strong> :&ensp;<code>Union[str, List[str]]</code></dt>
@@ -258,7 +274,7 @@ the date that was extracted if found in the file path.</p></div>
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def most_repeated_item(items: List[str], two_most_common: bool = False) -&gt; Tuple[str, str | None]:
-    &#34;&#34;&#34;Returns a `Tuple` with the most common elements of a `list`.
+    &#34;&#34;&#34;Return a `Tuple` with the most common elements of a `list`.
 
     Parameters
     ----------
@@ -280,7 +296,7 @@ the date that was extracted if found in the file path.</p></div>
     else:
         return most_common[0], None</code></pre>
 </details>
-<div class="desc"><p>Returns a <code>Tuple</code> with the most common elements of a <code>list</code>.</p>
+<div class="desc"><p>Return a <code>Tuple</code> with the most common elements of a <code>list</code>.</p>
 <h2 id="parameters">Parameters</h2>
 <dl>
 <dt><strong><code>items</code></strong> :&ensp;<code>List[str]</code></dt>
@@ -327,7 +343,7 @@ The two most common elements.</p></div>
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">class ColumnsCheck:
-    &#34;&#34;&#34;Performs checks on the columns of a DataFrame&#34;&#34;&#34;
+    &#34;&#34;&#34;Perform checks on the columns of a `DataFrame`.&#34;&#34;&#34;
 
     def __init__(self, df: DataFrame):
         self.df = df
@@ -349,7 +365,7 @@ The two most common elements.</p></div>
             df.columns = [f&#34;[{col}]&#34; for col in df.columns]
         return df</code></pre>
 </details>
-<div class="desc"><p>Performs checks on the columns of a DataFrame</p></div>
+<div class="desc"><p>Perform checks on the columns of a <code>DataFrame</code>.</p></div>
 <h3>Subclasses</h3>
 <ul class="hlist">
 <li><a title="pydbsmgr.fast_upload.DataFrameToSQL" href="../fast_upload.html#pydbsmgr.fast_upload.DataFrameToSQL">DataFrameToSQL</a></li>
